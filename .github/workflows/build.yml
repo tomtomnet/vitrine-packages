@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Builds vitrine's packages whose inputs changed since they were published
+# (ci/plan.py), then publishes them (ci/publish.py) and deploys the site.
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      vitrine_ref:
+        description: vitrine's branch, tag or commit to build
+        default: main
+      force:
+        description: 'build even unchanged: "all", or words like guest:kwin host:kwin flatpak'
+        default: ""
+  schedule:
+    # vitrine's changes, and Fedora's updates of the host's KDE packages
+    - cron: "17 */6 * * *"
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FEDORA_RELEASES: "44 45"
+  SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.ref.outputs.commit }}
+      guest: ${{ steps.plan.outputs.guest }}
+      host: ${{ steps.plan.outputs.host }}
+      flatpak: ${{ steps.plan.outputs.flatpak }}
+      flatpak_hash: ${{ steps.plan.outputs.flatpak_hash }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/vitrine
+          ref: ${{ inputs.vitrine_ref || 'main' }}
+          path: vitrine
+      - id: ref
+        run: echo "commit=$(git -C vitrine rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: plan
+        env:
+          VITRINE: ${{ github.workspace }}/vitrine
+          FORCE: ${{ inputs.force }}
+        run: python3 ci/plan.py
+
+  guest:
+    needs: plan
+    if: needs.plan.outputs.guest != '[]'
+    name: guest fc${{ matrix.fedora }} ${{ matrix.build }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.guest) }}
+    env:
+      VITRINE: ${{ github.workspace }}/vitrine
+      WORK: /mnt/work
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/vitrine
+          ref: ${{ needs.plan.outputs.commit }}
+          path: vitrine
+      - run: bash ci/prepare-runner.sh
+      - run: bash ci/guest.sh "${{ matrix.fedora }}" "${{ matrix.build }}" "${{ matrix.publish }}" "${{ matrix.serials }}" "${{ matrix.hashes }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guest-fc${{ matrix.fedora }}-${{ matrix.id }}
+          path: /mnt/work/out
+          retention-days: 7
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-guest-fc${{ matrix.fedora }}-${{ matrix.id }}
+          path: /mnt/work/rpms/**/*.log
+          retention-days: 7
+
+  host:
+    needs: plan
+    if: needs.plan.outputs.host != '[]'
+    name: host fc${{ matrix.fedora }} ${{ matrix.package }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.host) }}
+    env:
+      VITRINE: ${{ github.workspace }}/vitrine
+      WORK: /mnt/work
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/vitrine
+          ref: ${{ needs.plan.outputs.commit }}
+          path: vitrine
+      - run: bash ci/prepare-runner.sh
+      - run: bash ci/host.sh "${{ matrix.fedora }}" "${{ matrix.package }}" "${{ matrix.key }}" "${{ matrix.evr }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host-fc${{ matrix.fedora }}-${{ matrix.package }}
+          path: /mnt/work/out
+          retention-days: 7
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-host-fc${{ matrix.fedora }}-${{ matrix.package }}
+          path: /mnt/work/hostwork/**/*.log
+          retention-days: 7
+
+  flatpak:
+    needs: plan
+    if: needs.plan.outputs.flatpak == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      VITRINE: ${{ github.workspace }}/vitrine
+      WORK: /mnt/work
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/vitrine
+          ref: ${{ needs.plan.outputs.commit }}
+          path: vitrine
+      - run: bash ci/prepare-runner.sh
+      - run: bash ci/flatpak.sh "${{ needs.plan.outputs.flatpak_hash }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: /mnt/work/out
+          retention-days: 7
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-flatpak
+          path: /mnt/work/flatpak.log
+          retention-days: 7
+
+  publish:
+    needs: [plan, guest, host, flatpak]
+    if: ${{ !cancelled() && needs.plan.outputs.any == 'true' }}
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:45
+    permissions:
+      contents: write
+    steps:
+      - run: dnf -y -q install git gh createrepo_c rpm-sign gnupg2 flatpak ostree python3 tar xz
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - run: python3 ci/publish.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          REPO: ${{ github.repository }}
+          VITRINE_COMMIT: ${{ needs.plan.outputs.commit }}
+          ARTIFACTS: artifacts
+          SITE_DIR: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
