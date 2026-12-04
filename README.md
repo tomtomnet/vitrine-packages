@@ -27,9 +27,23 @@ On a host:
 
     sudo dnf config-manager addrepo --from-repofile=https://tomtomnet.github.io/vitrine-packages/vitrine-host.repo
 
-The Mesa for Flatpak apps:
+The Mesa for Flatpak apps takes the place of Flathub's GL extension: a
+system has one `org.freedesktop.Platform.GL.default` per runtime branch, from
+one remote. Adding the remote changes nothing by itself; Flathub's goes, then
+vitrine's comes in (for each branch the guest's runtimes use, 25.08 and/or
+26.08, and its `-extra`; flatpak takes no commit over a newer one of another
+remote, so `--reinstall` is not enough):
 
-    flatpak remote-add --if-not-exists vitrine-gl https://tomtomnet.github.io/vitrine-packages/vitrine-gl.flatpakrepo
+    sudo flatpak remote-add --if-not-exists vitrine-gl https://tomtomnet.github.io/vitrine-packages/vitrine-gl.flatpakrepo
+    sudo flatpak uninstall -y org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra
+    sudo flatpak install -y vitrine-gl org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra
+
+`flatpak update` then takes vitrine's new builds from vitrine-gl. A runtime
+installed later brings Flathub's again, and the same two commands put
+vitrine's in its place; the other way (uninstall, then
+`flatpak install flathub ...`) brings Flathub's back. vitrine's guest tools do
+all of this by themselves, after each flatpak transaction and at boot, with a
+remote of the same name.
 
 vitrine's guest tools install the guest's packages from their medium and
 keep them at those versions; the repositories are another way to get the

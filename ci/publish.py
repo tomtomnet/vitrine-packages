@@ -270,7 +270,9 @@ See the <a href="https://github.com/{REPO}">README</a>.</p>
 <pre>
 sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-guest.repo   # in a guest
 sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-host.repo    # on a host
-flatpak remote-add --if-not-exists vitrine-gl {SITE}/vitrine-gl.flatpakrepo
+sudo flatpak remote-add --if-not-exists vitrine-gl {SITE}/vitrine-gl.flatpakrepo   # then, per runtime branch:
+sudo flatpak uninstall -y org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra
+sudo flatpak install -y vitrine-gl org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra
 </pre>
 <p>Repositories:</p><ul>
 {rows}
