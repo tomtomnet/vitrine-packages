@@ -157,7 +157,8 @@ def publish_package(kind, rel, d):
         print(f"{tag} {pkg}: {names[0]} is published already")
         old.update(key=m["key"], evr=m["evr"], vitrine=COMMIT)
         return
-    sign_rpms(rpms + [f for f in srcs if f.endswith(".rpm")])
+    # a host package's source RPM is Fedora's, signed by Fedora: it keeps that signature
+    sign_rpms(rpms + ([f for f in srcs if f.endswith(".rpm")] if kind == "guest" else []))
     upload(tag, rpms)
     upload("sources", srcs)
     keep = set(names)

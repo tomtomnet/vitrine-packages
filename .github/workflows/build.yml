@@ -12,6 +12,9 @@ on:
       force:
         description: 'build even unchanged: "all", or words like guest:kwin host:kwin flatpak'
         default: ""
+      artifacts_run:
+        description: "build nothing: publish the builds of this earlier run (its id) of the same vitrine commit"
+        default: ""
   schedule:
     # vitrine's changes, and Fedora's updates of the host's KDE packages
     - cron: "17 */6 * * *"
@@ -55,7 +58,7 @@ jobs:
 
   guest:
     needs: plan
-    if: needs.plan.outputs.guest != '[]'
+    if: needs.plan.outputs.guest != '[]' && !inputs.artifacts_run
     name: guest fc${{ matrix.fedora }} ${{ matrix.build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
@@ -90,7 +93,7 @@ jobs:
 
   host:
     needs: plan
-    if: needs.plan.outputs.host != '[]'
+    if: needs.plan.outputs.host != '[]' && !inputs.artifacts_run
     name: host fc${{ matrix.fedora }} ${{ matrix.package }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
@@ -125,7 +128,7 @@ jobs:
 
   flatpak:
     needs: plan
-    if: needs.plan.outputs.flatpak == 'true'
+    if: needs.plan.outputs.flatpak == 'true' && !inputs.artifacts_run
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     env:
@@ -160,12 +163,20 @@ jobs:
     container: registry.fedoraproject.org/fedora:45
     permissions:
       contents: write
+      actions: read
     steps:
       - run: dnf -y -q install git gh createrepo_c rpm-sign gnupg2 flatpak ostree python3 tar xz
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: ${{ !inputs.artifacts_run }}
         with:
           path: artifacts
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.artifacts_run }}
+        with:
+          path: artifacts
+          run-id: ${{ inputs.artifacts_run }}
+          github-token: ${{ github.token }}
       - run: python3 ci/publish.py
         env:
           GH_TOKEN: ${{ github.token }}
