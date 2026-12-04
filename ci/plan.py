@@ -114,6 +114,18 @@ def guest_jobs():
     return jobs, current, gone
 
 
+def exact_entry(package, version):
+    """Whether the research's version table names this version itself: a set the
+    research ported to it and tested.  A catch-all (host/kwin/6.8.*) builds nothing
+    here: an older set that happens to apply to a new release is not published."""
+    table = open(f"{V}/host/kde/research/setup/versions.sh", encoding="utf-8").read()
+    pat = rf"(^|[\s|]){re.escape(f'host/{package}/{version}')}\s*[|)]"
+    return re.search(pat, table, re.M) is not None
+
+
+waiting = []
+
+
 def host_jobs():
     conf = sections(f"{V}/host/kde/components.conf")
     packages = [s["package"] for s in conf.values() if s.get("package")]
@@ -132,8 +144,9 @@ def host_jobs():
                 continue
             version = evr.split(":")[-1].split("-")[0]
             r = subprocess.run(["bash", f"{V}/host/kde/build.sh", "--print-set", p, version], capture_output=True)
-            if r.returncode != 0:
-                print(f"host {p} {evr} (Fedora {rel}): vitrine has no set for it, not built", file=sys.stderr)
+            if r.returncode != 0 or not exact_entry(p, version):
+                print(f"host {p} {evr} (Fedora {rel}): no set ported to {version} yet, not built", file=sys.stderr)
+                waiting.append(f"{p} {version} (Fedora {rel})")
                 continue
             key = run("bash", f"{V}/host/kde/build.sh", "--print-key", p).strip()
             old = pub.get(p, {})
@@ -162,6 +175,13 @@ def main():
     }
     for k, v in out.items():
         print(f"{k}={v}")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            if waiting:
+                f.write("**Waiting for a port** (Fedora has these, vitrine has no set made for them yet; "
+                        "the last published build stays):\n\n" + "".join(f"- {w}\n" for w in waiting) + "\n")
+            if gone:
+                f.write("**Dropped** (no longer in vitrine): " + ", ".join(gone) + "\n")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             for k, v in out.items():

@@ -25,6 +25,7 @@ import datetime
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -101,6 +102,16 @@ def assets(tag):
     return set(out.split())
 
 
+def github_name(path):
+    """The file renamed as GitHub names a release asset (\"^\" and other characters
+    become \".\"), so that the name kept in the state is the asset's"""
+    d, n = os.path.split(path)
+    safe = re.sub(r"[^A-Za-z0-9._-]", ".", n)
+    if safe != n:
+        os.rename(path, os.path.join(d, safe))
+    return os.path.join(d, safe)
+
+
 def upload(tag, files):
     if not files:
         return
@@ -135,8 +146,8 @@ changed_repos = set()
 def publish_package(kind, rel, d):
     pkg = os.path.basename(d)
     m = meta(os.path.join(d, "meta"))
-    rpms = sorted(f for f in glob.glob(f"{d}/*.rpm") if not f.endswith(".src.rpm"))
-    srcs = sorted(glob.glob(f"{d}/*.src.rpm")) + sorted(glob.glob(f"{d}/*-patches.tar.gz"))
+    rpms = sorted(github_name(f) for f in glob.glob(f"{d}/*.rpm") if not f.endswith(".src.rpm"))
+    srcs = sorted(github_name(f) for f in glob.glob(f"{d}/*.src.rpm")) + sorted(glob.glob(f"{d}/*-patches.tar.gz"))
     tag = f"{kind}-fc{rel}"
     st = state(tag)["packages"]
     old = st.get(pkg, {})
@@ -187,12 +198,21 @@ for rel in RELEASES:
 
 
 # --- the dnf repositories' metadata (all of them: the site is made anew) -----------
+# of the files the state names only: a file of a run that failed before its state
+# was published is no package of the repository, and goes
 os.makedirs(S, exist_ok=True)
 repos = []
 for kind in ("guest", "host"):
     for rel in RELEASES:
         tag = f"{kind}-fc{rel}"
         if sh("gh", "release", "view", tag, "-R", REPO, check=False) != 0:
+            continue
+        want = {n for p in state(tag)["packages"].values() for n in p.get("files", []) + p.get("previous", [])}
+        stray = sorted(n for n in assets(tag) if n not in want)
+        if stray:
+            print(f"{tag}: {len(stray)} files no state names: deleted")
+            delete(tag, stray)
+        if not want:
             continue
         work = os.path.join(TMP, tag)
         os.makedirs(work)

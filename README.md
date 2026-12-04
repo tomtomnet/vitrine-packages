@@ -15,8 +15,11 @@ packages, so that guests and hosts don't have to compile them:
 
 Each is built by vitrine's own build scripts, the ones its Builds window
 runs, from a vitrine commit; a package is built again when its inputs in
-vitrine change, and a host package also when Fedora updates it. A guest
-package vitrine no longer has leaves the repository at the next run.
+vitrine change, and a host package also when Fedora updates it, once the
+research's version table has a set made for Fedora's new version (a version
+without one is listed in the run's summary as waiting for a port, and the
+last build stays). A guest package vitrine no longer has leaves the
+repository at the next run.
 
 ## Adding the repositories
 
