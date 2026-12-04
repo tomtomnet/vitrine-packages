@@ -234,10 +234,14 @@ fstate = state("flatpak")
 if sh("gh", "release", "view", "flatpak", "-R", REPO, check=False) == 0 and "flatpak-repo.tar" in assets("flatpak"):
     sh("gh", "release", "download", "flatpak", "-R", REPO, "-p", "flatpak-repo.tar", "-D", TMP)
     sh("tar", "-C", S, "-xf", os.path.join(TMP, "flatpak-repo.tar"))
-new_flatpak = glob.glob(f"{A}/flatpak/meta")
+# the artifact's files, or (artifacts of 2026-12-04) its folder flatpak/
+new_flatpak = glob.glob(f"{A}/flatpak/meta") or glob.glob(f"{A}/flatpak/flatpak/meta")
 if new_flatpak:
     d = os.path.dirname(new_flatpak[0])
     m = meta(new_flatpak[0])
+    sources = os.path.join(d, "sources.tar.xz")
+    if not os.path.exists(sources) or os.path.getsize(sources) < 1000000:
+        sys.exit("the Flatpak Mesa's sources.tar.xz is missing or (nearly) empty: not published without its sources")
     built = os.path.join(TMP, "flatpak-built")
     os.makedirs(built)
     sh("tar", "-C", built, "-xf", os.path.join(d, "flatpak.tar"))
