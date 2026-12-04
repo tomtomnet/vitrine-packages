@@ -192,6 +192,8 @@ jobs:
 
   deploy:
     needs: publish
+    # not skipped with the build jobs a publish-only run skips
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       pages: write
