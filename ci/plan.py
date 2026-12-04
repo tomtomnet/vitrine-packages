@@ -65,12 +65,16 @@ def sections(path):
 
 
 def guest_jobs():
+    """The build jobs, vitrine's guest packages of each release, and the published
+    ones vitrine no longer has (publish.py drops them)"""
     conf = sections(f"{V}/guest/components.conf")
-    jobs = []
+    jobs, current, gone = [], {}, []
     for rel in RELEASES:
         inputs = dict(l.split() for l in run("bash", f"{V}/guest/build-rpms.sh", "--print-inputs",
                                              env={"FEDORA_RELEASE": rel}).splitlines() if l.strip())
         pub = state(f"guest-fc{rel}").get("packages", {})
+        current[rel] = list(inputs)
+        gone += [f"{p} (Fedora {rel})" for p in pub if p not in inputs]
         changed = [p for p in inputs if forced(f"guest:{p}") or pub.get(p, {}).get("hash") != inputs[p]]
         deps = {p: [d for d in conf.get(p, {}).get("deps", "").split() if d in inputs] for p in inputs}
 
@@ -107,7 +111,7 @@ def guest_jobs():
                 "serials": " ".join(f"{p}={serials[p]}" for p in build),
                 "hashes": " ".join(f"{p}={inputs[p]}" for p in build if p in changed),
             })
-    return jobs
+    return jobs, current, gone
 
 
 def host_jobs():
@@ -144,14 +148,17 @@ def flatpak_job():
 
 
 def main():
-    guest, host = guest_jobs(), host_jobs()
+    (guest, current, gone), host = guest_jobs(), host_jobs()
     flatpak, fhash = flatpak_job()
+    if gone:
+        print("no longer in vitrine, to drop:", ", ".join(gone))
     out = {
         "guest": json.dumps(guest),
+        "guest_packages": json.dumps(current, separators=(",", ":")),
         "host": json.dumps(host),
         "flatpak": "true" if flatpak else "false",
         "flatpak_hash": fhash,
-        "any": "true" if guest or host or flatpak else "false",
+        "any": "true" if guest or host or flatpak or gone else "false",
     }
     for k, v in out.items():
         print(f"{k}={v}")

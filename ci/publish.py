@@ -9,6 +9,8 @@ Run in Fedora (createrepo_c, rpm-sign, gnupg2, flatpak, ostree, gh).
   $SIGNING_KEY     the armored secret key packages and metadata are signed with
   $REPO            owner/name of this repository; $SITE_URL its Pages site
   $VITRINE_COMMIT  the vitrine commit built
+  $GUEST_PACKAGES  vitrine's guest packages of each release, {"45": ["tools", ...]}
+                   (plan.py): a published one not there any more is dropped
 The releases (one each, files replaced as builds come):
   guest-fcR, host-fcR  the RPMs of each package's current and previous build
   sources              their source RPMs (host: Fedora's, and the patch set),
@@ -166,6 +168,22 @@ for art in sorted(glob.glob(f"{A}/host-fc*")):
     rel = os.path.basename(art).split("-")[1][2:]
     for d in sorted(glob.glob(f"{art}/*/")):
         publish_package("host", rel, d.rstrip("/"))
+
+# guest packages vitrine no longer has (Mutter since vitrine 54e413b): their files
+# go, and the metadata made below no longer lists them.  Host packages stay: a
+# host package vitrine has no set for in Fedora's next version keeps its last build.
+current = json.loads(os.environ.get("GUEST_PACKAGES") or "{}")
+for rel in RELEASES:
+    if not current.get(rel):
+        continue  # no list (an older plan): nothing is dropped
+    tag = f"guest-fc{rel}"
+    st = state(tag)["packages"]
+    for pkg in [p for p in st if p not in current[rel]]:
+        old = st.pop(pkg)
+        print(f"{tag} {pkg}: no longer in vitrine, dropped")
+        delete(tag, old.get("files", []) + old.get("previous", []))
+        delete("sources", old.get("sources", []) + old.get("previous_sources", []))
+        changed_repos.add(tag)
 
 
 # --- the dnf repositories' metadata (all of them: the site is made anew) -----------

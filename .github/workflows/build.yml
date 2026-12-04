@@ -33,6 +33,7 @@ jobs:
     outputs:
       commit: ${{ steps.ref.outputs.commit }}
       guest: ${{ steps.plan.outputs.guest }}
+      guest_packages: ${{ steps.plan.outputs.guest_packages }}
       host: ${{ steps.plan.outputs.host }}
       flatpak: ${{ steps.plan.outputs.flatpak }}
       flatpak_hash: ${{ steps.plan.outputs.flatpak_hash }}
@@ -171,6 +172,7 @@ jobs:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           REPO: ${{ github.repository }}
           VITRINE_COMMIT: ${{ needs.plan.outputs.commit }}
+          GUEST_PACKAGES: ${{ needs.plan.outputs.guest_packages }}
           ARTIFACTS: artifacts
           SITE_DIR: site
       - uses: actions/upload-pages-artifact@v3

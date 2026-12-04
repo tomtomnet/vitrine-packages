@@ -6,7 +6,7 @@ packages, so that guests and hosts don't have to compile them:
 - **guest** (Fedora 44 and 45): Mesa with the Xe and AMD native contexts and
   every video codec, Intel's media driver with the Xe native context, KWin,
   KWayland, KPipeWire, Qt base, KSvg and Kirigami with the research's patch
-  sets, Mutter (Fedora 45), the cross-domain proxy and vitrine's guest tools;
+  sets, the cross-domain proxy and vitrine's guest tools;
 - **host** (Fedora 44 and 45): KWin, KSvg, Kirigami and Qt base with the
   research's host sets, built from Fedora's current version of each;
 - **flatpak**: Flathub's GL extension of the Flatpak runtimes
@@ -15,7 +15,8 @@ packages, so that guests and hosts don't have to compile them:
 
 Each is built by vitrine's own build scripts, the ones its Builds window
 runs, from a vitrine commit; a package is built again when its inputs in
-vitrine change, and a host package also when Fedora updates it.
+vitrine change, and a host package also when Fedora updates it. A guest
+package vitrine no longer has leaves the repository at the next run.
 
 ## Adding the repositories
 
