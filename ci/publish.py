@@ -302,6 +302,18 @@ for n, st in states.items():
         continue
     with open(os.path.join(S, "state", f"{n}.json"), "w", encoding="utf-8") as f:
         json.dump(st, f, indent=1, sort_keys=True)
+    # the same for vitrine's guest/published.sh, which reads it without a JSON
+    # parser: "base URL", then "PACKAGE HASH FILE..." (guest), or "hash HASH"
+    # and "branch BRANCH MESA COMMIT" (the Flatpak Mesa)
+    if n.startswith("guest-"):
+        lines = [f"base {DL}/{n}/"] + [" ".join([k, v.get("hash", "-"), *v.get("files", [])])
+                                      for k, v in sorted(st["packages"].items())]
+    elif n == "flatpak":
+        lines = [f"base {SITE}/flatpak", f"hash {st['hash']}"] + [f"branch {b}" for b in st.get("branches", []) if b.strip()]
+    else:
+        continue
+    with open(os.path.join(S, "state", f"{n}.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
 rows = "\n".join(f"<li>{k}: Fedora {r}</li>" for k, r in repos)
 with open(os.path.join(S, "index.html"), "w", encoding="utf-8") as f:
     f.write(f"""<!DOCTYPE html>
