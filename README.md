@@ -73,8 +73,12 @@ all of this by themselves, after each flatpak transaction and at boot, with a
 remote of the same name.
 
 vitrine's guest tools install the guest's packages from their medium and
-keep them at those versions; the repositories are another way to get the
-same builds.
+keep them at those versions (dnf version locks), the tools' own package too
+since 0.1.0-55: in a guest with the tools, a dnf upgrade takes none of this
+repository's builds, and the tools are updated from vitrine. The guest
+repository is for guests without them, where dnf takes Fedora's builds
+whenever they are newer: Fedora's next Mesa, which has no native context,
+until a build here follows it.
 
 Packages, repository metadata and the Flatpak repository are signed with the
 key at `https://tomtomnet.github.io/vitrine-packages/RPM-GPG-KEY-vitrine` (fingerprint `DA12D166D89392E5C55A2C604330BA162885CD83`); dnf asks to
