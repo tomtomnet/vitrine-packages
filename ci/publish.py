@@ -152,10 +152,12 @@ def publish_package(kind, rel, d):
     st = state(tag)["packages"]
     old = st.get(pkg, {})
     names = [os.path.basename(f) for f in rpms]
-    if kind == "host" and names == old.get("files"):
-        # the same version-release built again: the one published stays
+    if names == old.get("files"):
+        # the same build again (a host package's version-release; a guest
+        # package's .vpN: a publish-only rerun): the one published stays, and
+        # its previous one with it
         print(f"{tag} {pkg}: {names[0]} is published already")
-        old.update(key=m["key"], evr=m["evr"], vitrine=COMMIT)
+        old.update({k: (int(v) if k == "serial" else v) for k, v in m.items()}, vitrine=COMMIT)
         return
     # a host package's source RPM is Fedora's, signed by Fedora: it keeps that signature
     sign_rpms(rpms + ([f for f in srcs if f.endswith(".rpm")] if kind == "guest" else []))
