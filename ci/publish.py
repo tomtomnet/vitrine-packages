@@ -312,7 +312,9 @@ with open(os.path.join(S, "index.html"), "w", encoding="utf-8") as f:
 See the <a href="https://github.com/{REPO}">README</a>.</p>
 <pre>
 sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-guest.repo   # in a guest
-sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-host.repo    # on a host
+sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-host.repo    # on a host, then, to keep its builds:
+sudo dnf config-manager setopt vitrine-host.priority=50
+sudo dnf distro-sync --skip-unavailable 'kwin*' 'qt6-qtbase*' 'kf6-ksvg*' 'kf6-kirigami*'
 sudo flatpak remote-add --if-not-exists vitrine-gl {SITE}/vitrine-gl.flatpakrepo   # then, per runtime branch:
 sudo flatpak uninstall -y org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra
 sudo flatpak install -y vitrine-gl org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra

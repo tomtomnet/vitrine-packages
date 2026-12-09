@@ -17,7 +17,7 @@ on:
         default: ""
   schedule:
     # vitrine's changes, and Fedora's updates of the host's KDE packages
-    - cron: "17 */6 * * *"
+    - cron: "17 */2 * * *"
 
 concurrency:
   group: build

@@ -31,6 +31,29 @@ On a host:
 
     sudo dnf config-manager addrepo --from-repofile=https://tomtomnet.github.io/vitrine-packages/vitrine-host.repo
 
+dnf takes the newest build of a package from any repository, and Fedora's is
+sometimes the newer one: after each Fedora update of these packages until a
+build here follows it, and for as long as a new Plasma, Qt or KDE Frameworks
+version has no patch set yet. On a host that should keep vitrine's builds,
+give the repository priority over Fedora's, then take its builds in place of
+the Fedora ones installed now:
+
+    sudo dnf config-manager setopt vitrine-host.priority=50
+    sudo dnf distro-sync --skip-unavailable 'kwin*' 'qt6-qtbase*' 'kf6-ksvg*' 'kf6-kirigami*'
+
+With the priority, dnf takes these packages only from vitrine-host: Fedora's
+newer versions wait until there is a build of them here, and so do Fedora's
+updates of other packages that need those versions. Without it
+(`sudo dnf config-manager unsetopt vitrine-host.priority`), dnf takes
+Fedora's whenever they are newer.
+
+Which build is installed: the repository column of
+
+    dnf list --installed 'kwin*' 'qt6-qtbase*' 'kf6-ksvg*' 'kf6-kirigami*'
+
+says `vitrine-host` for vitrine's, and their release has the patch set's
+name (`rpm -q kwin`: `kwin-6.8.4-1.h684c_no82.fc45`).
+
 The Mesa for Flatpak apps takes the place of Flathub's GL extension: a
 system has one `org.freedesktop.Platform.GL.default` per runtime branch, from
 one remote. Adding the remote changes nothing by itself; Flathub's goes, then
@@ -59,7 +82,8 @@ import it the first time.
 
 ## How it works
 
-`.github/workflows/build.yml` runs every six hours and on demand:
+`.github/workflows/build.yml` runs every two hours (GitHub may start a
+scheduled run hours late, or skip it) and on demand:
 
 1. `ci/plan.py` compares vitrine's packages with what is published
    (`https://tomtomnet.github.io/vitrine-packages/state/`).
