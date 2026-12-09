@@ -99,6 +99,11 @@ scheduled run hours late, or skip it) and on demand:
    previous build), makes the repositories' metadata, which points at those
    files, and the site, which GitHub Pages serves.
 
+vitrine's Builds window downloads a guest package, or the Mesa for Flatpak
+apps, from here when the build here is of the same inputs as its build
+there (`state/guest-fcN.txt`, `state/flatpak.txt`), its signatures checked
+with the key vitrine ships; it builds the others itself.
+
 ## Sources
 
 The `sources` release has the source RPM of each build (for host packages,
