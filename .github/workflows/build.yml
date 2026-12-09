@@ -40,6 +40,7 @@ jobs:
       host: ${{ steps.plan.outputs.host }}
       flatpak: ${{ steps.plan.outputs.flatpak }}
       flatpak_hash: ${{ steps.plan.outputs.flatpak_hash }}
+      builds: ${{ steps.plan.outputs.builds }}
       any: ${{ steps.plan.outputs.any }}
     steps:
       - uses: actions/checkout@v7
@@ -167,8 +168,9 @@ jobs:
     steps:
       - run: dnf -y -q install git gh createrepo_c rpm-sign gnupg2 flatpak ostree python3 tar xz
       - uses: actions/checkout@v7
+      # none when only the site is made anew
       - uses: actions/download-artifact@v8
-        if: ${{ !inputs.artifacts_run }}
+        if: ${{ !inputs.artifacts_run && needs.plan.outputs.builds == 'true' }}
         with:
           path: artifacts
       - uses: actions/download-artifact@v8

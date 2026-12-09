@@ -10,10 +10,14 @@ published (state/*.json), and writes the jobs to $GITHUB_OUTPUT:
   host     [{fedora, package, key, evr}]: the host's KDE packages whose
            recipe key or Fedora version changed
   flatpak  "true" when the Mesa for Flatpak apps' inputs changed
-  any      "true" when there is something to build
+  builds   "true" when there is something to build (or a guest package to drop)
+  site     "true" when the site was made by another ci/publish.py than this
+           one (state/site.txt): made anew, nothing built
+  any      "true" when there is something to publish: builds or site
 $FORCE: "all", or words among guest:PACKAGE host:PACKAGE flatpak: build
 those even when nothing changed.
 """
+import hashlib
 import json
 import os
 import re
@@ -41,6 +45,20 @@ def state(name):
         if e.code == 404:
             return {}
         raise
+
+
+def site_job():
+    """the site to be made anew: its publish.py is not this one"""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "publish.py"), "rb") as f:
+        mine = hashlib.sha256(f.read()).hexdigest()
+    try:
+        with urllib.request.urlopen(f"{SITE}/state/site.txt", timeout=60) as r:
+            published = r.read().decode().split()
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        published = []
+    return published[1:2] != [mine]
 
 
 def run(*args, env=None):
@@ -163,6 +181,10 @@ def flatpak_job():
 def main():
     (guest, current, gone), host = guest_jobs(), host_jobs()
     flatpak, fhash = flatpak_job()
+    site = site_job()
+    builds = bool(guest or host or flatpak or gone)
+    if site:
+        print("the site was made by another ci/publish.py: made anew")
     if gone:
         print("no longer in vitrine, to drop:", ", ".join(gone))
     out = {
@@ -171,7 +193,9 @@ def main():
         "host": json.dumps(host),
         "flatpak": "true" if flatpak else "false",
         "flatpak_hash": fhash,
-        "any": "true" if guest or host or flatpak or gone else "false",
+        "builds": "true" if builds else "false",
+        "site": "true" if site else "false",
+        "any": "true" if builds or site else "false",
     }
     for k, v in out.items():
         print(f"{k}={v}")

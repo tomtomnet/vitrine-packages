@@ -23,6 +23,7 @@ repository (flatpak/), the .repo and .flatpakrepo files, the key, state/.
 import base64
 import datetime
 import glob
+import hashlib
 import json
 import os
 import re
@@ -316,6 +317,11 @@ for n, st in states.items():
         continue
     with open(os.path.join(S, "state", f"{n}.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+# which publish.py made the site: ci/plan.py has it made anew by another
+with open(os.path.abspath(__file__), "rb") as f:
+    mine = hashlib.sha256(f.read()).hexdigest()
+with open(os.path.join(S, "state", "site.txt"), "w", encoding="utf-8") as f:
+    f.write(f"publish {mine}\n")
 rows = "\n".join(f"<li>{k}: Fedora {r}</li>" for k, r in repos)
 with open(os.path.join(S, "index.html"), "w", encoding="utf-8") as f:
     f.write(f"""<!DOCTYPE html>
