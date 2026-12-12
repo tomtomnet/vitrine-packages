@@ -41,6 +41,13 @@ the Fedora ones installed now:
     sudo dnf config-manager setopt vitrine-host.priority=50
     sudo dnf distro-sync --skip-unavailable 'kwin*' 'qt6-qtbase*' 'kf6-ksvg*' 'kf6-kirigami*'
 
+On a host where vitrine's Builds window installed its own builds of these
+packages, dnf versionlock holds them (`dnf versionlock list`) and the
+distro-sync leaves them as they are. Remove those entries before it (the
+priority keeps the repository's builds instead):
+
+    sudo dnf versionlock delete $(dnf versionlock list | sed -n 's/^Package name: *\(kwin.*\|qt6-qtbase.*\|kf6-ksvg.*\|kf6-kirigami.*\)$/\1/p')
+
 With the priority, dnf takes these packages only from vitrine-host: Fedora's
 newer versions wait until there is a build of them here, and so do Fedora's
 updates of other packages that need those versions. Without it
