@@ -39,7 +39,10 @@ S = os.environ["SITE_DIR"]
 REPO = os.environ["REPO"]
 SITE = os.environ["SITE_URL"].rstrip("/")
 COMMIT = os.environ["VITRINE_COMMIT"]
-RELEASES = os.environ.get("FEDORA_RELEASES", "44 45").split()
+RELEASES = os.environ.get("FEDORA_RELEASES", "45").split()
+# releases no longer built (vitrine dropped Fedora 44 on 2026-12-15): their last
+# builds stay served, so that dnf on a machine still on one finds its repository
+FROZEN = [r for r in os.environ.get("FEDORA_FROZEN_RELEASES", "44").split() if r not in RELEASES]
 DL = f"https://github.com/{REPO}/releases/download"
 NOW = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 TMP = tempfile.mkdtemp()
@@ -207,7 +210,7 @@ for rel in RELEASES:
 os.makedirs(S, exist_ok=True)
 repos = []
 for kind in ("guest", "host"):
-    for rel in RELEASES:
+    for rel in RELEASES + FROZEN:
         tag = f"{kind}-fc{rel}"
         if sh("gh", "release", "view", tag, "-R", REPO, check=False) != 0:
             continue
@@ -296,9 +299,9 @@ if os.path.isdir(flat):
                 "Comment=Flathub's GL extension of the Flatpak runtimes with vitrine's Mesa patches\n"
                 f"GPGKey={key.decode()}\n")
 os.makedirs(os.path.join(S, "state"), exist_ok=True)
-for n in ("guest-fc" + r for r in RELEASES):
+for n in ("guest-fc" + r for r in RELEASES + FROZEN):
     state(n)
-for n in ("host-fc" + r for r in RELEASES):
+for n in ("host-fc" + r for r in RELEASES + FROZEN):
     state(n)
 for n, st in states.items():
     if n == "flatpak" and not st.get("hash"):
@@ -322,7 +325,7 @@ with open(os.path.abspath(__file__), "rb") as f:
     mine = hashlib.sha256(f.read()).hexdigest()
 with open(os.path.join(S, "state", "site.txt"), "w", encoding="utf-8") as f:
     f.write(f"publish {mine}\n")
-rows = "\n".join(f"<li>{k}: Fedora {r}</li>" for k, r in repos)
+rows = "\n".join(f"<li>{k}: Fedora {r}{' (no longer updated)' if r in FROZEN else ''}</li>" for k, r in repos)
 with open(os.path.join(S, "index.html"), "w", encoding="utf-8") as f:
     f.write(f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>vitrine packages</title></head>

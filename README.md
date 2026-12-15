@@ -3,12 +3,14 @@
 Ready-made builds of [vitrine](https://github.com/tomtomnet/vitrine)'s patched
 packages, so that guests and hosts don't have to compile them:
 
-- **guest** (Fedora 44 and 45): Mesa with the Xe and AMD native contexts and
+- **guest** (Fedora 45): Mesa with the Xe and AMD native contexts and
   every video codec, Intel's media driver with the Xe native context, KWin,
   KWayland, KPipeWire, Qt base, KSvg and Kirigami with the research's patch
   sets, the cross-domain proxy and vitrine's guest tools;
-- **host** (Fedora 44 and 45): KWin, KSvg, Kirigami and Qt base with the
+- **host** (Fedora 45): KWin, KSvg, Kirigami and Qt base with the
   research's host sets, built from Fedora's current version of each;
+- Fedora 44's repositories stay with their last builds (vitrine dropped
+  Fedora 44 on 2026-12-15) and get no updates;
 - **flatpak**: Flathub's GL extension of the Flatpak runtimes
   (`org.freedesktop.Platform.GL.default`, 25.08 and 26.08) as
   freedesktop-sdk builds it, with vitrine's Mesa patches.

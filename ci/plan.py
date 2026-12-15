@@ -29,7 +29,7 @@ import urllib.request
 V = os.environ["VITRINE"]
 SITE = os.environ["SITE_URL"].rstrip("/")
 FORCE = os.environ.get("FORCE", "").split()
-RELEASES = os.environ.get("FEDORA_RELEASES", "44 45").split()
+RELEASES = os.environ.get("FEDORA_RELEASES", "45").split()
 
 
 def forced(word):

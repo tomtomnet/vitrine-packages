@@ -27,7 +27,9 @@ permissions:
   contents: read
 
 env:
-  FEDORA_RELEASES: "44 45"
+  FEDORA_RELEASES: "45"
+  # no longer built: their last builds stay served
+  FEDORA_FROZEN_RELEASES: "44"
   SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
 
 jobs:
