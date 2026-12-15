@@ -308,11 +308,17 @@ for n, st in states.items():
         continue
     with open(os.path.join(S, "state", f"{n}.json"), "w", encoding="utf-8") as f:
         json.dump(st, f, indent=1, sort_keys=True)
-    # the same for vitrine's guest/published.sh, which reads it without a JSON
-    # parser: "base URL", then "PACKAGE HASH FILE..." (guest), or "hash HASH"
-    # and "branch BRANCH MESA COMMIT" (the Flatpak Mesa)
+    # the same for vitrine's guest/published.sh and host/kde/published.sh,
+    # which read it without a JSON parser: "base URL", then "PACKAGE HASH
+    # FILE..." (guest) or "PACKAGE KEY EVR AGAINST FILE..." (host: Fedora's EVR
+    # it is built from, AGAINST "NAME=EVR,..." or -), or "hash HASH" and
+    # "branch BRANCH MESA COMMIT" (the Flatpak Mesa)
     if n.startswith("guest-"):
         lines = [f"base {DL}/{n}/"] + [" ".join([k, v.get("hash", "-"), *v.get("files", [])])
+                                      for k, v in sorted(st["packages"].items())]
+    elif n.startswith("host-"):
+        lines = [f"base {DL}/{n}/"] + [" ".join([k, v.get("key", "-"), v.get("evr", "-"), v.get("against") or "-",
+                                                 *v.get("files", [])])
                                       for k, v in sorted(st["packages"].items())]
     elif n == "flatpak":
         lines = [f"base {SITE}/flatpak", f"hash {st['hash']}"] + [f"branch {b}" for b in st.get("branches", []) if b.strip()]
@@ -335,9 +341,8 @@ with open(os.path.join(S, "index.html"), "w", encoding="utf-8") as f:
 See the <a href="https://github.com/{REPO}">README</a>.</p>
 <pre>
 sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-guest.repo   # in a guest
-sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-host.repo    # on a host, then, to keep its builds:
-sudo dnf config-manager setopt vitrine-host.priority=50
-sudo dnf distro-sync --skip-unavailable 'kwin*' 'qt6-qtbase*' 'kf6-ksvg*' 'kf6-kirigami*'
+# on a host, vitrine's Builds window downloads and installs these builds; or, the packages alone (see the README):
+sudo dnf config-manager addrepo --from-repofile={SITE}/vitrine-host.repo
 sudo flatpak remote-add --if-not-exists vitrine-gl {SITE}/vitrine-gl.flatpakrepo   # then, per runtime branch:
 sudo flatpak uninstall -y org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra
 sudo flatpak install -y vitrine-gl org.freedesktop.Platform.GL.default//25.08 org.freedesktop.Platform.GL.default//25.08-extra

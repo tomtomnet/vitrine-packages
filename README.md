@@ -29,7 +29,19 @@ In a guest:
 
     sudo dnf config-manager addrepo --from-repofile=https://tomtomnet.github.io/vitrine-packages/vitrine-guest.repo
 
-On a host:
+On a host, vitrine's Builds window takes these builds (its System part:
+KWin, KSvg, Kirigami, Qt base). Where it would build one, it downloads the
+build here instead when that is of the same patches and of the Fedora build
+it would make one from (vitrine's `host/kde/published.sh`; the signatures
+checked with this repository's key), else it builds it as before. Install…
+then installs it as one of its own builds: version-locked, with KWin's
+run-time switches (files in `$XDG_RUNTIME_DIR` that some of the patches
+read) and commit timing, which VMs in the Desktop view pace their frames
+with. Nothing to add to dnf.
+
+The repository can also be used directly, for the packages alone, without
+the switches and commit timing (vitrine's `host/kde/install.sh` says what
+they are):
 
     sudo dnf config-manager addrepo --from-repofile=https://tomtomnet.github.io/vitrine-packages/vitrine-host.repo
 
@@ -52,18 +64,10 @@ here): check `dnf list --installed qt6-qtbase kf6-kcoreaddons` against
     sudo dnf config-manager setopt vitrine-host.priority=50
     sudo dnf distro-sync --skip-unavailable 'kwin*' 'qt6-qtbase*' 'kf6-ksvg*' 'kf6-kirigami*'
 
-The repository's KWin is the package alone. vitrine's Builds window also
-turns on the set's run-time switches (files in `$XDG_RUNTIME_DIR` that some
-of the patches read) and KWin's commit timing, which VMs in the Desktop view
-pace their frames with (`host/kde/install.sh` in vitrine); with the
-repository's KWin, both stay off unless set by hand.
-
-On a host where vitrine's Builds window installed its own builds of these
-packages, dnf versionlock holds them (`dnf versionlock list`) and the
-distro-sync leaves them as they are. Remove those entries before it (the
-priority keeps the repository's builds instead):
-
-    sudo dnf versionlock delete $(dnf versionlock list | sed -n 's/^Package name: *\(kwin.*\|qt6-qtbase.*\|kf6-ksvg.*\|kf6-kirigami.*\)$/\1/p')
+Builds the Builds window installed are version-locked (`dnf versionlock
+list`): dnf leaves them as they are, the repository's builds too. Use one way
+or the other: to go from the Builds window's to the repository's, use its
+Revert… first (it removes the locks, the switches and commit timing).
 
 With the priority, dnf takes these packages only from vitrine-host: Fedora's
 newer versions wait until there is a build of them here, and so do Fedora's
