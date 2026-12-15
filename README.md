@@ -33,15 +33,30 @@ On a host:
 
     sudo dnf config-manager addrepo --from-repofile=https://tomtomnet.github.io/vitrine-packages/vitrine-host.repo
 
-dnf takes the newest build of a package from any repository, and Fedora's is
-sometimes the newer one: after each Fedora update of these packages until a
-build here follows it, and for as long as a new Plasma, Qt or KDE Frameworks
-version has no patch set yet. On a host that should keep vitrine's builds,
-give the repository priority over Fedora's, then take its builds in place of
-the Fedora ones installed now:
+then `sudo dnf upgrade`. A build here has a higher release than the Fedora
+build it is made from, so dnf takes it in place of that one. dnf takes the
+newest build from any repository, and Fedora's is sometimes the newer one:
+after each Fedora update of these packages until a build here follows it, and
+for as long as a new Plasma, Qt or KDE Frameworks version has no patch set yet
+(the run summaries list those as waiting for a port). Those packages are then
+Fedora's own, without the patches.
+
+A priority over Fedora's repositories holds a host at the versions built
+here instead, but only one whose installed Qt and KDE Frameworks are still
+those versions. On a host that has Fedora's newer Qt or Frameworks already,
+the distro-sync below downgrades much of KDE to the Fedora release's first
+versions (tried 2026-12-15 on Fedora 45 with Qt 6.12.1, with Qt Base 6.11.2
+here): check `dnf list --installed qt6-qtbase kf6-kcoreaddons` against
+`dnf list --available --repo vitrine-host` first.
 
     sudo dnf config-manager setopt vitrine-host.priority=50
     sudo dnf distro-sync --skip-unavailable 'kwin*' 'qt6-qtbase*' 'kf6-ksvg*' 'kf6-kirigami*'
+
+The repository's KWin is the package alone. vitrine's Builds window also
+turns on the set's run-time switches (files in `$XDG_RUNTIME_DIR` that some
+of the patches read) and KWin's commit timing, which VMs in the Desktop view
+pace their frames with (`host/kde/install.sh` in vitrine); with the
+repository's KWin, both stay off unless set by hand.
 
 On a host where vitrine's Builds window installed its own builds of these
 packages, dnf versionlock holds them (`dnf versionlock list`) and the
